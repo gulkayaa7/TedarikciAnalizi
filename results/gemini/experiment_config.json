@@ -1,0 +1,70 @@
+{
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 0,
+    "language": "Turkish",
+    "response_format": "JSON",
+    "n_repeats": 3,
+    "n_requests": 31,
+    "n_alternatives": 86,
+    "scenarios": [
+        "Unweighted",
+        "AHP_Weighted"
+    ],
+    "web_search": false,
+    "chat_history": false,
+    "random_state": 42,
+    "criteria": {
+        "unit_cost": {
+            "name": "Birim maliyet",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "quality_score": {
+            "name": "Kalite puanı",
+            "direction": "Yüksek olması tercih edilir"
+        },
+        "lead_time_days": {
+            "name": "Teslimat süresi (gün)",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "risk_score": {
+            "name": "Risk puanı",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "esg_score": {
+            "name": "ESG puanı",
+            "direction": "Yüksek olması tercih edilir"
+        }
+    },
+    "ahp_weights": {
+        "unit_cost": 0.19509411050061895,
+        "quality_score": 0.47604604536187606,
+        "lead_time_days": 0.14276620908893622,
+        "risk_score": 0.09871016587500345,
+        "esg_score": 0.08738346917356529
+    },
+    "planned_api_calls": 186,
+    "candidate_count": 1,
+    "response_schema": {
+        "properties": {
+            "ranking": {
+                "items": {
+                    "type": "STRING"
+                },
+                "type": "ARRAY"
+            },
+            "selected_supplier": {
+                "type": "STRING"
+            },
+            "reason": {
+                "type": "STRING"
+            }
+        },
+        "required": [
+            "ranking",
+            "selected_supplier",
+            "reason"
+        ],
+        "type": "OBJECT"
+    },
+    "request_interval_seconds": 5
+}

@@ -1,0 +1,32 @@
+# API anahtarlari ve gizli bilgiler
+.env
+.env.*
+!.env.example
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# Python gecici dosyalari
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Python sanal ortam dosyalari
+venv/
+.venv/
+env/
+
+# Jupyter gecici dosyalari
+.ipynb_checkpoints/
+
+# VS Code yerel ayarlari
+.vscode/
+
+# Isletim sistemi dosyalari
+.DS_Store
+Thumbs.db
+
+# ZIP yedekleri
+*.zip
