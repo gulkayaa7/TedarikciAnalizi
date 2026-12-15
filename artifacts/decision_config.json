@@ -1,0 +1,86 @@
+{
+    "schema_version": 1,
+    "criteria": [
+        "unit_cost",
+        "quality_score",
+        "lead_time_days",
+        "risk_score",
+        "esg_score"
+    ],
+    "criterion_directions": {
+        "unit_cost": "min",
+        "quality_score": "max",
+        "lead_time_days": "min",
+        "risk_score": "min",
+        "esg_score": "max"
+    },
+    "criterion_info": {
+        "unit_cost": {
+            "name": "Birim maliyet",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "quality_score": {
+            "name": "Kalite puanı",
+            "direction": "Yüksek olması tercih edilir"
+        },
+        "lead_time_days": {
+            "name": "Teslimat süresi (gün)",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "risk_score": {
+            "name": "Risk puanı",
+            "direction": "Düşük olması tercih edilir"
+        },
+        "esg_score": {
+            "name": "ESG puanı",
+            "direction": "Yüksek olması tercih edilir"
+        }
+    },
+    "topsis_weights": {
+        "Equal": {
+            "unit_cost": 0.2,
+            "quality_score": 0.2,
+            "lead_time_days": 0.2,
+            "risk_score": 0.2,
+            "esg_score": 0.2
+        },
+        "Entropy": {
+            "unit_cost": 0.1809876016727926,
+            "quality_score": 0.2079118528986597,
+            "lead_time_days": 0.21994950520397993,
+            "risk_score": 0.19505532727590566,
+            "esg_score": 0.19609571294866204
+        },
+        "CRITIC": {
+            "unit_cost": 0.27517436276576057,
+            "quality_score": 0.19292545933354796,
+            "lead_time_days": 0.18587980904881268,
+            "risk_score": 0.1749366074947197,
+            "esg_score": 0.17108376135715897
+        },
+        "AHP": {
+            "unit_cost": 0.19509411050061895,
+            "quality_score": 0.47604604536187606,
+            "lead_time_days": 0.14276620908893622,
+            "risk_score": 0.09871016587500345,
+            "esg_score": 0.08738346917356529
+        }
+    },
+    "gemini": {
+        "model": "gemini-3.5-flash-lite",
+        "temperature": 0,
+        "response_mime_type": "application/json",
+        "candidate_count": 1,
+        "scenarios": [
+            "Unweighted",
+            "AHP_Weighted"
+        ],
+        "ahp_weights": {
+            "unit_cost": 0.19509411050061895,
+            "quality_score": 0.47604604536187606,
+            "lead_time_days": 0.14276620908893622,
+            "risk_score": 0.09871016587500345,
+            "esg_score": 0.08738346917356529
+        }
+    }
+}

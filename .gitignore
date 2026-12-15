@@ -6,6 +6,7 @@ secrets.json
 credentials.json
 *.pem
 *.key
+.streamlit/secrets.toml
 
 # Python gecici dosyalari
 __pycache__/
