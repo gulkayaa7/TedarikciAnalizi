@@ -22,6 +22,20 @@ GEMINI_LABELS = {
     "AHP_Weighted": "AHP ağırlıklı Gemini"
 }
 
+CURRENCY_CODES = [
+    "TRY", "USD", "EUR", "GBP", "CHF",
+    "CAD", "AUD", "JPY", "CNY", "INR",
+    "AED", "SAR", "SEK", "NOK", "DKK",
+    "PLN", "CZK", "SGD", "HKD", "KRW"
+]
+
+UNIT_OPTIONS = [
+    "Adet", "Lisans", "Saat", "Gün",
+    "Hafta", "Ay", "Yıl", "Paket",
+    "Set", "Proje", "Kullanıcı",
+    "Kullanıcı/ay", "Lisans/yıl", "GB/ay"
+]
+
 DISPLAY_NAMES = {
     "supplier_id": "Tedarikçi",
     "unit_cost": "Birim maliyet",
@@ -133,7 +147,69 @@ def run_evaluation(data, resources, ml_names, topsis_names,
     return output
 
 
-def show_rankings(output):
+def find_pareto_dominators(data, directions):
+    """Return alternatives that are at least as good on every criterion
+    and strictly better on at least one, using the saved criterion directions.
+    """
+    columns = list(directions)
+    signs = np.array([
+        {"min": -1.0, "max": 1.0}[directions[column]]
+        for column in columns
+    ])
+
+    # Convert all comparisons to benefit direction, without rescaling.
+    values = data[columns].to_numpy(dtype=float) * signs
+    suppliers = data["supplier_id"].tolist()
+    dominators = {}
+
+    for i, supplier in enumerate(suppliers):
+        at_least_as_good = np.all(values >= values[i], axis=1)
+        strictly_better = np.any(values > values[i], axis=1)
+        mask = at_least_as_good & strictly_better
+
+        better = [
+            name for name, flag in zip(suppliers, mask)
+            if flag
+        ]
+        if better:
+            dominators[supplier] = better
+
+    return dominators
+
+
+def collect_decision_warnings(output, directions):
+    """Group warnings by the actually recommended dominated supplier."""
+    dominators = find_pareto_dominators(output["data"], directions)
+    grouped = {}
+
+    def add_warning(method, supplier):
+        if supplier in dominators:
+            if supplier not in grouped:
+                grouped[supplier] = {
+                    "dominators": dominators[supplier],
+                    "methods": []
+                }
+            grouped[supplier]["methods"].append(method)
+
+    for approach, results in [
+        ("ML", output["ml"]),
+        ("TOPSIS", output["topsis"])
+    ]:
+        for name, table in results.items():
+            if table.empty:
+                continue
+            if approach == "TOPSIS" and not table["Status"].eq("Success").all():
+                continue
+            add_warning(f"{approach} - {name}", table.iloc[0]["supplier_id"])
+
+    for scenario, result in output["gemini"].items():
+        if result["status"] == "Success":
+            add_warning(GEMINI_LABELS[scenario], result["selected_supplier"])
+
+    return grouped
+
+
+def show_rankings(output, directions):
 
     st.subheader("Son değerlendirme")
 
@@ -218,6 +294,18 @@ def show_rankings(output):
             "Ortak bir toplam skor hesaplanmaz."
         )
 
+    decision_warnings = collect_decision_warnings(output, directions)
+
+    for supplier, warning in decision_warnings.items():
+        methods = ", ".join(warning["methods"])
+        better = ", ".join(warning["dominators"])
+        st.warning(
+            f"Karar uyumu uyarısı: {methods} yöntemleri {supplier} "
+            f"tedarikçisini önermiştir. Ancak şu tedarikçilerden her biri "
+            f"tüm kriterlerde en az aynı ve en az bir kriterde daha "
+            f"avantajlıdır: {better}. Nihai kararda bu durumu dikkate alın."
+        )
+
     for error in output["errors"]:
         st.warning(error)
 
@@ -274,7 +362,13 @@ def show_rankings(output):
                     width="stretch"
                 )
 
-                st.markdown("**Modelin seçim gerekçesi**")
+                st.markdown("**Modelin seçim gerekçesi (anonim kodlarla)**")
+
+                st.caption(
+                    "Model, gerekçesinde yukarıdaki tabloda yer alan "
+                    "anonim tedarikçi kodlarını kullanmaktadır."
+                )
+
                 st.text(result["reason"])
 
                 st.caption(
@@ -344,10 +438,22 @@ def show_evaluation(resources):
         left, right = st.columns(2)
 
         with left:
-            currency = st.text_input("Para birimi", placeholder="Örn. TRY")
+            currency = st.selectbox(
+                "Para birimi",
+                options=CURRENCY_CODES,
+                index=None,
+                placeholder="Para birimi seçin",
+                accept_new_options=False
+            ) or ""
 
         with right:
-            unit = st.text_input("Ölçü birimi", placeholder="Örn. Adet")
+            unit = st.selectbox(
+                "Ölçü birimi",
+                options=UNIT_OPTIONS,
+                index=None,
+                placeholder="Ölçü birimi seçin veya yazın",
+                accept_new_options=True
+            ) or ""
 
         data = st.data_editor(
             initial,
@@ -430,6 +536,9 @@ def show_evaluation(resources):
                     "Para birimini, ölçü birimini ve teklif uyumunu belirtin."
                 )
 
+            if currency not in CURRENCY_CODES:
+                raise ValueError("Listeden geçerli bir para birimi seçin.")
+
             if not (ml_names or topsis_names or gemini_names):
                 raise ValueError("En az bir değerlendirme yöntemi seçin.")
 
@@ -452,7 +561,10 @@ def show_evaluation(resources):
             st.error(str(error))
 
     if "last_evaluation" in st.session_state:
-        show_rankings(st.session_state["last_evaluation"])
+        show_rankings(
+            st.session_state["last_evaluation"],
+            resources["config"]["criterion_directions"]
+        )
 
 
 def show_home(resources):
